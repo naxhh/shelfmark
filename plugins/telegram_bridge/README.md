@@ -1,7 +1,8 @@
 # Telegram source (external)
 
 Searches the file names of ebooks and audiobooks in Telegram chats and downloads them, through
-a [telegram-bridge](https://git.tolstoy.eu/nax/telegram-bridge) service. It is an *external
+a telegram-bridge service (a small read-only HTTP bridge to Telegram chats; its API is
+`telegram_bridge/openapi.yaml` in that project). It is an *external
 source*: it needs the folder loader (`EXTERNAL_SOURCES_DIR`, see `docs/dev/external-sources.md`)
 and runs with Shelfmark's permissions.
 
