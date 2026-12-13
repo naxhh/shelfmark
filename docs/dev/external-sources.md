@@ -83,3 +83,6 @@ A `Test` button that receives the form's values may send a stored password to an
 just edited. The built-in sources are protected by `ACTION_SECRET_DESTINATIONS` in
 `shelfmark/core/action_secrets.py`, which an external source cannot extend yet. Until it can, make
 the callback take no `current_values` argument, so it reads only saved settings.
+
+What building a real source (Telegram) and two failure examples showed is missing from the core
+is in [external-sources-gaps.md](external-sources-gaps.md).
