@@ -173,6 +173,12 @@ def _generate_bootstrap_env_docs() -> list[str]:
             "default": "unset",
         },
         {
+            "name": "EXTERNAL_SOURCES_DIR",
+            "description": "Folder of external release sources, loaded at startup. Each .py file or package in it registers a source. These are not reviewed: they run with Shelfmark's permissions, so only add code you trust. Unset loads nothing. See docs/dev/external-sources.md.",
+            "type": "string (path)",
+            "default": "unset",
+        },
+        {
             "name": "SESSION_COOKIE_SECURE",
             "description": "Enable secure cookies (requires HTTPS).",
             "type": "boolean",
