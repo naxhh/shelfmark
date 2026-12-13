@@ -112,6 +112,14 @@ def build_search_payload(
     return payload
 
 
+def _indexing_message(indexing: list[dict[str, Any]]) -> str:
+    chats = ", ".join(
+        f"{state.get('chat_title') or state.get('chat_id')} ({state.get('documents') or 0} files so far)"
+        for state in indexing
+    )
+    return f"The bridge is still indexing {chats}. Try again in a minute."
+
+
 def build_release(result: dict[str, Any], content_type: str) -> Release:
     chat_id = result["chat_id"]
     message_id = result["message_id"]
@@ -214,6 +222,12 @@ class TelegramSource(ReleaseSource):
 
         for warning in response.get("warnings") or []:
             logger.warning("Telegram: %s: %s", warning.get("chat"), warning.get("warning"))
-        if response.get("partial"):
-            logger.warning("Telegram: search cut short by a rate limit, results are partial")
-        return [build_release(item, content_type) for item in response.get("results") or []]
+        results = response.get("results") or []
+        indexing = [state for state in response.get("index") or [] if state.get("phase") != "ready"]
+        if indexing and not results:
+            # The bridge reads a chat's history in the background the first time it is named.
+            # "Nothing found" would be wrong, and would be cached as the answer.
+            raise SourceUnavailableError(_indexing_message(indexing))
+        if indexing:
+            logger.warning("Telegram: results may be incomplete, %s", _indexing_message(indexing))
+        return [build_release(item, content_type) for item in results]

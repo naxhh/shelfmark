@@ -207,6 +207,44 @@ def test_the_settings_form_url_is_tested_and_no_secret_is_involved(
     assert "2 chats" in result["message"]
 
 
+def test_the_test_button_reports_the_index(loaded, bridge: FakeBridge) -> None:
+    bridge.on("GET", "/health", (200, {"ok": True, "status": "ok", "version": "0.2"}))
+    bridge.on("GET", "/chats", (200, {"chats": [{"id": -1001}]}))
+    bridge.on(
+        "GET",
+        "/index",
+        (
+            200,
+            {
+                "chats": [
+                    {"documents": 7000, "phase": "ready"},
+                    {"documents": 40, "phase": "backfilling"},
+                ]
+            },
+        ),
+    )
+
+    result = settings_registry.execute_action(
+        "telegram_config", "test_telegram", {"TELEGRAM_BRIDGE_URL": bridge.url}
+    )
+
+    assert result["success"], result
+    assert "7040 files indexed in 2 chats, 1 still indexing" in result["message"]
+
+
+def test_the_test_button_still_works_against_a_bridge_without_an_index(
+    loaded, bridge: FakeBridge
+) -> None:
+    bridge.on("GET", "/health", (200, {"ok": True, "status": "ok", "version": "0.1"}))
+    bridge.on("GET", "/chats", (200, {"chats": []}))
+
+    result = settings_registry.execute_action(
+        "telegram_config", "test_telegram", {"TELEGRAM_BRIDGE_URL": bridge.url}
+    )
+
+    assert result["success"], result
+
+
 def test_the_test_button_reports_a_session_problem(loaded, bridge: FakeBridge) -> None:
     bridge.on(
         "GET", "/health", (200, {"ok": False, "status": "session_invalid", "detail": "revoked"})
@@ -226,7 +264,9 @@ def test_the_test_button_reports_a_session_problem(loaded, bridge: FakeBridge) -
 def test_search_sends_titles_authors_and_formats_and_maps_results(
     loaded, bridge: FakeBridge
 ) -> None:
-    bridge.on("POST", "/search", (200, {"results": [RESULT], "total": 1, "partial": False}))
+    bridge.on(
+        "POST", "/search", (200, {"results": [RESULT], "total": 1, "index": [], "warnings": []})
+    )
 
     releases = _search()
 
@@ -247,8 +287,43 @@ def test_search_sends_titles_authors_and_formats_and_maps_results(
     assert release.extra["author"] == "Frank Herbert"
 
 
+def test_a_chat_still_being_indexed_is_not_reported_as_nothing_found(
+    loaded, bridge: FakeBridge
+) -> None:
+    indexing = {"chat_id": -1001, "chat_title": "Libros", "documents": 120, "phase": "backfilling"}
+    bridge.on(
+        "POST",
+        "/search",
+        (
+            200,
+            {
+                "results": [],
+                "total": 0,
+                "index": [indexing],
+                "warnings": [{"chat": "Libros", "warning": "still being indexed"}],
+            },
+        ),
+    )
+
+    with pytest.raises(SourceUnavailableError, match=r"still indexing Libros \(120 files so far\)"):
+        _search()
+
+
+def test_partial_results_from_a_chat_still_being_indexed_are_returned(
+    loaded, bridge: FakeBridge
+) -> None:
+    indexing = {"chat_id": -1001, "chat_title": "Libros", "documents": 120, "phase": "backfilling"}
+    bridge.on(
+        "POST",
+        "/search",
+        (200, {"results": [RESULT], "total": 1, "index": [indexing], "warnings": []}),
+    )
+
+    assert [r.source_id for r in _search()] == ["telegram:-1001:55"]
+
+
 def test_a_typed_query_is_sent_alone(loaded, bridge: FakeBridge) -> None:
-    bridge.on("POST", "/search", (200, {"results": [], "total": 0, "partial": False}))
+    bridge.on("POST", "/search", (200, {"results": [], "total": 0, "index": [], "warnings": []}))
 
     assert _search(plan=_plan(manual="dune herbert")) == []
 
@@ -258,7 +333,7 @@ def test_a_typed_query_is_sent_alone(loaded, bridge: FakeBridge) -> None:
 
 
 def test_search_wider_lowers_the_minimum_match(loaded, bridge: FakeBridge) -> None:
-    bridge.on("POST", "/search", (200, {"results": [], "total": 0, "partial": False}))
+    bridge.on("POST", "/search", (200, {"results": [], "total": 0, "index": [], "warnings": []}))
 
     _search(expand=True)
 
@@ -270,7 +345,7 @@ def test_no_chats_configured_searches_every_chat_the_account_has(
 ) -> None:
     settings["TELEGRAM_CHATS"] = []
     bridge.on("GET", "/chats", (200, {"chats": [{"id": -1001}, {"id": -1002}]}))
-    bridge.on("POST", "/search", (200, {"results": [], "total": 0, "partial": False}))
+    bridge.on("POST", "/search", (200, {"results": [], "total": 0, "index": [], "warnings": []}))
 
     _search()
 

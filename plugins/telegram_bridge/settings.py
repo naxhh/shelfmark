@@ -13,7 +13,13 @@ from shelfmark.core.settings_registry import (
     register_settings,
 )
 
-from .client import DEFAULT_BRIDGE_URL, DEFAULT_DOWNLOAD_DIR, BridgeError, build_client
+from .client import (
+    DEFAULT_BRIDGE_URL,
+    DEFAULT_DOWNLOAD_DIR,
+    BridgeClient,
+    BridgeError,
+    build_client,
+)
 
 
 def _test_bridge(current_values: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -48,8 +54,25 @@ def _test_bridge(current_values: dict[str, Any] | None = None) -> dict[str, Any]
     who = f" as {account}" if account else ""
     return {
         "success": True,
-        "message": f"Connected{who} (bridge {health.get('version', '?')}); {len(chats)} chats visible",
+        "message": (
+            f"Connected{who} (bridge {health.get('version', '?')}); "
+            f"{len(chats)} chats visible{_index_summary(client)}"
+        ),
     }
+
+
+def _index_summary(client: BridgeClient) -> str:
+    """What the bridge has indexed so far; empty for a bridge without ``GET /index``."""
+    try:
+        states = client.index()
+    except BridgeError:
+        return ""
+    if not states:
+        return ", nothing indexed yet (the first search of a chat starts it)"
+    files = sum(int(state.get("documents") or 0) for state in states)
+    pending = sum(1 for state in states if state.get("phase") != "ready")
+    waiting = f", {pending} still indexing" if pending else ""
+    return f"; {files} files indexed in {len(states)} chats{waiting}"
 
 
 @register_settings("telegram_config", "Telegram", icon="download", order=49)

@@ -30,6 +30,10 @@ and runs with Shelfmark's permissions.
   and the supported formats. A query typed by the user goes alone. The bridge scores file names;
   hits under *Minimum match* are dropped, and **Search wider** lowers it by 20 points.
   Rate limits and an invalid Telegram session come back as a message in the release list.
+- **Indexing**: the bridge searches a local index of each chat and builds it the first time a
+  chat is named (about a minute for a large chat). Until then a search with no hits says the
+  bridge is still indexing instead of "no releases"; try again shortly. **Test bridge** shows
+  how many files are indexed.
 - **Download**: `POST /download`, then poll the job (queue, Telegram wait and progress are
   reported to the queue sidebar). The bridge writes the file into its download folder and
   Shelfmark copies it from there, so both containers must see that folder at the same path.

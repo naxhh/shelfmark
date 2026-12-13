@@ -76,6 +76,9 @@ class BridgeClient:
     def chats(self) -> list[dict[str, Any]]:
         return list(self._request("GET", "/chats").get("chats") or [])
 
+    def index(self) -> list[dict[str, Any]]:
+        return list(self._request("GET", "/index").get("chats") or [])
+
     def search(self, payload: dict[str, Any]) -> dict[str, Any]:
         return self._request("POST", "/search", body=payload, timeout=SEARCH_TIMEOUT)
 
