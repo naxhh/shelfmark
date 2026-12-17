@@ -3,6 +3,7 @@ import type { ComponentType, ReactNode } from 'react';
 import { NamingTemplateField } from './NamingTemplateField';
 import { OidcAdminHint } from './OidcAdminHint';
 import { OidcEnvInfo } from './OidcEnvInfo';
+import { ProvidersManagementField } from './ProvidersManagementField';
 import { RequestPolicyGridField } from './RequestPolicyGridField';
 import { SettingsLabel } from './SettingsLabel';
 import type {
@@ -50,6 +51,9 @@ const CUSTOM_FIELD_DEFINITIONS: Record<string, CustomFieldDefinition> = {
   },
   naming_template: {
     renderer: NamingTemplateField,
+  },
+  providers_management: {
+    renderer: ProvidersManagementField,
   },
   settings_label: {
     renderer: SettingsLabel,

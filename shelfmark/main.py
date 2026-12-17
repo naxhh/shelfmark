@@ -66,6 +66,7 @@ from shelfmark.core.logger import setup_logger
 from shelfmark.core.metadata_routes import register_metadata_routes
 from shelfmark.core.onboarding_routes import register_onboarding_routes
 from shelfmark.core.prefix_middleware import PrefixMiddleware
+from shelfmark.core.provider_routes import register_provider_routes
 from shelfmark.core.queue_routes import register_queue_routes
 from shelfmark.core.release_routes import register_release_routes
 from shelfmark.core.request_helpers import (
@@ -656,6 +657,9 @@ register_release_routes(
 
 
 register_settings_routes(app, login_required)
+
+
+register_provider_routes(app, get_providers_dir=lambda: PROVIDERS_DIR)
 
 
 register_onboarding_routes(app, login_required)
