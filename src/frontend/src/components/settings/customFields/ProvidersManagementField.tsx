@@ -19,6 +19,8 @@ const BADGE_CLASSES: Record<ProviderTone, string> = {
   pending: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
 };
 
+const PROBLEM_STATES = new Set<AdminProvider['state']>(['invalid', 'fetch_failed']);
+
 const toMessage = (err: unknown, fallback: string): string =>
   err instanceof Error ? err.message : fallback;
 
@@ -61,7 +63,7 @@ const ProviderCard = ({
         </div>
         <ToggleSwitch
           checked={provider.enabled}
-          disabled={busy || confirming || (provider.state === 'invalid' && !provider.enabled)}
+          disabled={busy || confirming || (!provider.enabled && PROBLEM_STATES.has(provider.state))}
           onChange={(enabled) => onToggle(provider, enabled)}
           ariaLabel={`Turn ${provider.name} ${provider.enabled ? 'off' : 'on'}`}
         />

@@ -84,8 +84,8 @@ def register_provider_routes(app: Flask, *, get_providers_dir: Callable[[], Path
         status = next((s for s in get_statuses() if s.id == provider_id), None)
         if status is None:
             return jsonify({"error": "Unknown provider"}), 404
-        if turn_on and status.state is ProviderState.INVALID:
-            return jsonify({"error": f"This provider is invalid: {status.error}"}), 409
+        if turn_on and status.state in (ProviderState.INVALID, ProviderState.FETCH_FAILED):
+            return jsonify({"error": f"This provider cannot be turned on: {status.error}"}), 409
 
         directory = get_providers_dir()
         enabled = read_enabled(directory)

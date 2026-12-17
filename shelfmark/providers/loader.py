@@ -19,6 +19,7 @@ from shelfmark import metadata_providers, release_sources
 from shelfmark.core import settings_registry
 from shelfmark.core.config import config
 from shelfmark.core.logger import setup_logger
+from shelfmark.providers.fetch import fetch_missing
 from shelfmark.providers.guard import guard_kwargs_factory, guard_metadata_provider
 from shelfmark.providers.manifest import MANIFEST_FILE, ManifestError, read_manifest
 from shelfmark.providers.state import read_enabled
@@ -42,6 +43,7 @@ class ProviderState(StrEnum):
     LOADED = "loaded"
     FAILED = "failed"
     INVALID = "invalid"
+    FETCH_FAILED = "fetch_failed"
 
 
 @dataclass
@@ -233,12 +235,14 @@ def load_providers(directory: Path) -> None:
     if not is_dir:
         return
 
+    fetch_failures = fetch_missing(directory)
+
     try:
         folders = _candidates(directory)
     except OSError:
         logger.exception("Cannot read the providers folder %s", directory)
         return
-    if not folders:
+    if not folders and not fetch_failures:
         return
 
     enabled = read_enabled(directory)
@@ -278,6 +282,16 @@ def load_providers(directory: Path) -> None:
             )
             warned = True
         _statuses.append(_load_one(folder, manifest))
+
+    _statuses.extend(
+        ProviderStatus(
+            id=provider_id,
+            path=str(directory / provider_id),
+            state=ProviderState.FETCH_FAILED,
+            error=error,
+        )
+        for provider_id, error in fetch_failures.items()
+    )
 
     if any(status.state is ProviderState.LOADED for status in _statuses):
         try:

@@ -4,6 +4,7 @@ See ``docs/dev/providers.md``. The folder is ``CONFIG_DIR/providers``; each subf
 ``provider.json`` is one provider, off until an admin turns it on.
 """
 
+from shelfmark.providers import fetch as fetch
 from shelfmark.providers.loader import (
     ProviderState,
     ProviderStatus,

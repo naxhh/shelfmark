@@ -1204,7 +1204,7 @@ export interface AdminProvider {
   homepage: string;
   languages: string[];
   provides: string[];
-  state: 'disabled' | 'loaded' | 'failed' | 'invalid';
+  state: 'disabled' | 'loaded' | 'failed' | 'invalid' | 'fetch_failed';
   error: string | null;
   enabled: boolean;
   restart_required: boolean;
