@@ -51,6 +51,7 @@ These environment variables are used at startup before the settings system loads
 | `FLASK_HOST` | Host address for the Flask web server. | string | `0.0.0.0` |
 | `FLASK_PORT` | Port number for the Flask web server. | number | `8084` |
 | `SOCKETIO_ALLOWED_ORIGINS` | Extra origins allowed to open the live-update websocket, comma separated (e.g. https://books.example.com). The app's own origin is always allowed, including behind a proxy that sends X-Forwarded-Host and X-Forwarded-Proto. Only needed if your proxy changes Host without sending those headers. | string | `unset` |
+| `EXTERNAL_SOURCES_DIR` | Folder of external release sources, loaded at startup. Each .py file or package in it registers a source. These are not reviewed: they run with Shelfmark's permissions, so only add code you trust. Unset loads nothing. See docs/dev/external-sources.md. | string (path) | `unset` |
 | `SESSION_COOKIE_SECURE` | Enable secure cookies (requires HTTPS). | boolean | `false` |
 | `CWA_DB_PATH` | Path to the Calibre-Web database for authentication integration. | string (path) | `/auth/app.db` |
 | `HIDE_LOCAL_AUTH` | Hide the username/password login form when OIDC is active. | boolean | `false` |
@@ -112,6 +113,13 @@ Port number for the Flask web server.
 Extra origins allowed to open the live-update websocket, comma separated (e.g. https://books.example.com). The app's own origin is always allowed, including behind a proxy that sends X-Forwarded-Host and X-Forwarded-Proto. Only needed if your proxy changes Host without sending those headers.
 
 - **Type:** string
+- **Default:** `unset`
+
+#### `EXTERNAL_SOURCES_DIR`
+
+Folder of external release sources, loaded at startup. Each .py file or package in it registers a source. These are not reviewed: they run with Shelfmark's permissions, so only add code you trust. Unset loads nothing. See docs/dev/external-sources.md.
+
+- **Type:** string (path)
 - **Default:** `unset`
 
 #### `SESSION_COOKIE_SECURE`

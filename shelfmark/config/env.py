@@ -170,6 +170,13 @@ LOG_DIR = LOG_ROOT / "shelfmark"
 LOG_FILE = LOG_DIR / "shelfmark.log"
 TMP_DIR = Path(os.getenv("TMP_DIR", (Path(tempfile.gettempdir()) / "shelfmark").as_posix()))
 INGEST_DIR = Path(os.getenv("INGEST_DIR", "/books"))
+# Folder of release sources to load at startup, from outside the repo. Unset means none are
+# loaded. Not under CONFIG_DIR/plugins, which holds the settings files.
+EXTERNAL_SOURCES_DIR = (
+    Path(_external_dir)
+    if (_external_dir := os.getenv("EXTERNAL_SOURCES_DIR", "").strip())
+    else None
+)
 
 
 # =============================================================================

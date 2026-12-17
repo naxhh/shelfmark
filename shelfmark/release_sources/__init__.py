@@ -15,8 +15,10 @@ if TYPE_CHECKING:
     from shelfmark.core.search_plan import ReleaseSearchPlan
     from shelfmark.download.postprocess.packs import PackFile
 
-from shelfmark.core.logger import redact_secrets
+from shelfmark.core.logger import redact_secrets, setup_logger
 from shelfmark.metadata_providers import BookMetadata
+
+logger = setup_logger(__name__)
 
 
 class ReleaseProtocol(StrEnum):
@@ -524,17 +526,25 @@ _BUILTIN_SOURCE_MODULES = (
     "shelfmark.release_sources.webshare",
 )
 _builtin_source_state = {"loaded": False}
+_external_source_state = {"loaded": False}
 
 
 def _ensure_builtin_sources_registered() -> None:
-    """Import built-in source modules once to populate source registries."""
-    if _builtin_source_state["loaded"]:
-        return
+    """Import built-in source modules once, then any external ones, to populate the registries."""
+    if not _builtin_source_state["loaded"]:
+        for module_name in _BUILTIN_SOURCE_MODULES:
+            import_module(module_name)
 
-    for module_name in _BUILTIN_SOURCE_MODULES:
-        import_module(module_name)
+        _builtin_source_state["loaded"] = True
 
-    _builtin_source_state["loaded"] = True
+    # Set first: an external source that calls back into the registry while importing must not
+    # start a second load. Built-ins are all registered by now, so none of them can be replaced.
+    if not _external_source_state["loaded"]:
+        _external_source_state["loaded"] = True
+        from shelfmark.config.env import EXTERNAL_SOURCES_DIR
+        from shelfmark.release_sources.external import load_external_sources
+
+        load_external_sources(EXTERNAL_SOURCES_DIR)
 
 
 def register_source(
@@ -582,21 +592,29 @@ def get_handler(name: str) -> DownloadHandler:
 def list_available_sources() -> list[dict]:
     """List all registered sources with their availability status."""
     _ensure_builtin_sources_registered()
+    from shelfmark.release_sources.external import is_external_source
+
     result = []
-    for name, src_class in _SOURCES.items():
-        instance = src_class()
-        result.append(
-            {
-                "name": name,
-                "display_name": instance.display_name,
-                "enabled": instance.is_available(),
-                "supported_content_types": getattr(
-                    instance, "supported_content_types", ["ebook", "audiobook"]
-                ),
-                "browse_results_are_releases": instance.search_results_are_releases(),
-                "can_be_default": getattr(instance, "can_be_default", True),
-            }
-        )
+    for name, src_class in list(_SOURCES.items()):
+        try:
+            instance = src_class()
+            result.append(
+                {
+                    "name": name,
+                    "display_name": instance.display_name,
+                    "enabled": instance.is_available(),
+                    "supported_content_types": getattr(
+                        instance, "supported_content_types", ["ebook", "audiobook"]
+                    ),
+                    "browse_results_are_releases": instance.search_results_are_releases(),
+                    "can_be_default": getattr(instance, "can_be_default", True),
+                    "external": is_external_source(name),
+                }
+            )
+        except Exception:
+            # This list feeds every release search and the settings pages, so a source that
+            # raises here (a plugin, most likely) must not take them down with it.
+            logger.exception("Release source %s failed to report its status; hiding it", name)
     return result
 
 
