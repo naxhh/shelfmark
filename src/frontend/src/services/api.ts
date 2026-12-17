@@ -1194,3 +1194,40 @@ export const updateSelfUser = async (
     body: JSON.stringify(data),
   });
 };
+
+export interface AdminProvider {
+  id: string;
+  name: string;
+  version: string;
+  description: string;
+  author: string;
+  homepage: string;
+  languages: string[];
+  provides: string[];
+  state: 'disabled' | 'loaded' | 'failed' | 'invalid';
+  error: string | null;
+  enabled: boolean;
+  restart_required: boolean;
+  release_sources: string[];
+  metadata_providers: string[];
+}
+
+interface AdminProvidersResponse {
+  providers: AdminProvider[];
+}
+
+export const getAdminProviders = async (): Promise<AdminProvider[]> => {
+  const response = await fetchJSON<AdminProvidersResponse>(`${API_BASE}/admin/providers`);
+  return response.providers;
+};
+
+export const setAdminProviderEnabled = async (
+  providerId: string,
+  enabled: boolean,
+): Promise<AdminProvider[]> => {
+  const response = await fetchJSON<AdminProvidersResponse>(
+    `${API_BASE}/admin/providers/${encodeURIComponent(providerId)}/${enabled ? 'enable' : 'disable'}`,
+    { method: 'POST' },
+  );
+  return response.providers;
+};
