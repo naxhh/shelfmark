@@ -15,7 +15,7 @@ MANIFEST_VERSION = 1
 
 PROVIDES = ("release_source", "metadata_provider")
 
-_ID_PATTERN = re.compile(r"^[a-z][a-z0-9_]{1,40}$")
+ID_PATTERN = re.compile(r"^[a-z][a-z0-9_]{1,40}$")
 
 
 class ManifestError(ValueError):
@@ -87,7 +87,7 @@ def parse_manifest(data: object, folder_name: str) -> ProviderManifest:
         raise ManifestError(msg)
 
     provider_id = _text(data, "id", required=True)
-    if not _ID_PATTERN.match(provider_id):
+    if not ID_PATTERN.match(provider_id):
         msg = "'id' must be 2 to 41 characters: a lowercase letter, then lowercase letters, digits or _"
         raise ManifestError(msg)
     if provider_id != folder_name:
@@ -116,8 +116,8 @@ def parse_manifest(data: object, folder_name: str) -> ProviderManifest:
     )
 
 
-def read_manifest(folder: Path) -> ProviderManifest:
-    """Read and validate ``<folder>/provider.json``."""
+def read_manifest(folder: Path, expected_id: str | None = None) -> ProviderManifest:
+    """Read and validate ``<folder>/provider.json``; its id must be ``expected_id`` or the folder name."""
     path = folder / MANIFEST_FILE
     try:
         with path.open(encoding="utf-8") as handle:
@@ -131,4 +131,4 @@ def read_manifest(folder: Path) -> ProviderManifest:
     except json.JSONDecodeError as exc:
         msg = f"{MANIFEST_FILE} is not valid JSON: {exc}"
         raise ManifestError(msg) from exc
-    return parse_manifest(data, folder.name)
+    return parse_manifest(data, expected_id or folder.name)

@@ -111,6 +111,21 @@ def test_an_invalid_provider_cannot_be_turned_on(client, providers_dir):
     assert "bad_one" not in read_enabled(providers_dir)
 
 
+def test_a_provider_that_could_not_be_fetched_cannot_be_turned_on(client, providers_dir):
+    (providers_dir / "providers.json").write_text(
+        json.dumps({"providers": [{"id": "lost", "repo": "https://example.com/o/r"}]})
+    )
+    load_providers(providers_dir)
+
+    listed = _by_id(client.get("/api/admin/providers"))
+    response = client.post("/api/admin/providers/lost/enable")
+
+    assert listed["lost"]["state"] == "fetch_failed"
+    assert listed["lost"]["name"] == "lost"
+    assert response.status_code == 409
+    assert read_enabled(providers_dir) == set()
+
+
 def test_an_invalid_provider_can_be_turned_off(client, providers_dir):
     _populate(providers_dir)
     write_enabled(providers_dir, {"bad_one"})
