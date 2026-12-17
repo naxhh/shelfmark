@@ -85,6 +85,42 @@ The choice is saved in `.state.json` in the providers folder, which can also be 
 
 A missing or malformed `.state.json` means every provider is off.
 
+## Fetching providers from `providers.json`
+
+Instead of copying a folder in, list where it lives in `providers.json` in the providers folder:
+
+```json
+{
+  "providers": [
+    { "id": "telegram", "repo": "https://github.com/naxhh/shelfmark-providers", "path": "telegram" },
+    { "id": "czech_books", "repo": "https://gitlab.com/someone/czech", "ref": "v1.2.0" }
+  ]
+}
+```
+
+| Field | | |
+|---|---|---|
+| `id` | required | the folder to create; must equal the `id` in the provider's `provider.json` |
+| `repo` | required | `https://github.com/<owner>/<repo>` or `https://gitlab.com/<owner>/<repo>`, public repositories only |
+| `path` | no | the folder of the repository that holds `provider.json`; default: the repository root |
+| `ref` | no | a branch, tag or commit; default: the default branch |
+
+At startup, every entry whose folder is missing is downloaded as a tarball (through Shelfmark's
+outbound HTTP, so the proxy settings apply), checked and unpacked into `<providers>/<id>/`. A
+`.origin.json` next to it records the repository, ref, commit and version it came from. Fetching
+never turns anything on: the provider is off until an admin enables it. It never updates a folder
+that exists, so deleting the folder and restarting is how to fetch it again. To pin a version, use
+a tag or a commit as `ref`.
+
+An entry that cannot be fetched is logged and listed on the Providers page as "Download failed"
+with the reason; the other providers still load. A fetch happens during startup, so an
+unreachable host delays it by up to the request timeout for each missing provider.
+
+The archive is unpacked into a hidden folder first and renamed into place only after
+`provider.json` validates. It is refused if it is larger than 20 MB (compressed) or 50 MB
+(unpacked), has more than 2000 entries, has a path that leaves the folder, or has a link or
+device file inside the provider.
+
 ## Writing one
 
 Import from `shelfmark.plugin_api` and nothing else. It re-exports the classes and registration

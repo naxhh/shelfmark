@@ -16,6 +16,7 @@ const STATE_BADGES: Record<AdminProvider['state'], ProviderBadge> = {
   loaded: { label: 'On', tone: 'on' },
   failed: { label: 'Failed to load', tone: 'problem' },
   invalid: { label: 'Invalid', tone: 'problem' },
+  fetch_failed: { label: 'Download failed', tone: 'problem' },
   disabled: { label: 'Off', tone: 'off' },
 };
 
