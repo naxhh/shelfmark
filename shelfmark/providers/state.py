@@ -1,12 +1,10 @@
 """Which providers an admin has turned on."""
 
 import json
-from typing import TYPE_CHECKING
+import tempfile
+from pathlib import Path
 
 from shelfmark.core.logger import setup_logger
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 logger = setup_logger(__name__)
 
@@ -34,3 +32,19 @@ def read_enabled(directory: Path) -> set[str]:
         logger.warning("%s has no 'enabled' list; treating every provider as off", path)
         return set()
     return {item for item in enabled if isinstance(item, str)}
+
+
+def write_enabled(directory: Path, enabled: set[str]) -> None:
+    """Save the ids turned on to ``<directory>/.state.json``, replacing the file in one step."""
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / STATE_FILE
+    handle = tempfile.NamedTemporaryFile(  # noqa: SIM115
+        "w", encoding="utf-8", dir=directory, prefix=f"{STATE_FILE}.", delete=False
+    )
+    try:
+        with handle:
+            json.dump({"enabled": sorted(enabled)}, handle, indent=2)
+        Path(handle.name).replace(path)
+    except BaseException:
+        Path(handle.name).unlink(missing_ok=True)
+        raise

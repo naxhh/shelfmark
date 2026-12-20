@@ -62,14 +62,28 @@ Unknown fields are ignored. An invalid provider is logged and never imported.
 ## Turning a provider on
 
 A provider is **off by default** and is not imported while it is off, so nothing it would register
-exists: no source, no settings tab. To turn one on, list its id in `.state.json` and restart:
+exists: no source, no settings tab.
+
+An admin turns one on in Settings > Providers: each provider found at startup is listed with its
+version, what it provides and whether it loaded, and a switch. Turning one on asks for a
+confirmation that repeats the warning above. A change applies after a restart, and the page says
+so. A provider folder added after startup shows up after the next restart.
+
+The page is backed by admin-only routes, which need an admin session when authentication is on:
+
+| Route | |
+|---|---|
+| `GET /api/admin/providers` | every provider found at startup, with its state, error and whether a restart is pending |
+| `POST /api/admin/providers/<id>/enable` | turn it on; refused (409) for an invalid provider |
+| `POST /api/admin/providers/<id>/disable` | turn it off |
+
+The choice is saved in `.state.json` in the providers folder, which can also be edited by hand:
 
 ```json
 { "enabled": ["czech_books"] }
 ```
 
-A missing or malformed `.state.json` means every provider is off. (A page in the settings UI for
-this is planned.)
+A missing or malformed `.state.json` means every provider is off.
 
 ## Writing one
 
