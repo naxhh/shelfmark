@@ -105,3 +105,9 @@ def test_a_missing_or_malformed_file_fetches_nothing(tmp_path, content):
         (tmp_path / "providers.json").write_text(content)
 
     assert read_declared(tmp_path) == ([], {})
+
+
+def test_a_number_too_long_for_json_fetches_nothing(tmp_path):
+    (tmp_path / "providers.json").write_text('{"providers": [], "n": ' + "1" * 5000 + "}")
+
+    assert read_declared(tmp_path) == ([], {})

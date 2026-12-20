@@ -107,7 +107,7 @@ def read_declared(directory: Path) -> tuple[list[DeclaredProvider], dict[str, st
             data = json.load(handle)
     except FileNotFoundError:
         return [], {}
-    except OSError, UnicodeDecodeError, json.JSONDecodeError:
+    except OSError, ValueError:
         logger.exception("Cannot read %s; fetching nothing", path)
         return [], {}
 
