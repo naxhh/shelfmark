@@ -32,6 +32,10 @@ describe('providers', () => {
       'problem',
     );
     expect(describeProviderBadge(provider({ state: 'invalid' })).label).toBe('Invalid');
+    expect(describeProviderBadge(provider({ state: 'fetch_failed' }))).toEqual({
+      label: 'Download failed',
+      tone: 'problem',
+    });
   });
 
   it('says what happens at the next restart when a change is pending', () => {
